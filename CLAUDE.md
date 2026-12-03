@@ -7,7 +7,7 @@ Instructions for AI coding agents working in this repository. Keep this file sho
 - **Research first:** every generated exercise, grade and explanation must stay traceable to the concepts, rules and sources it came from. Do not take shortcuts that break traceability.
 - **Owner:** @maksklemencic (sole developer, always the assignee and reviewer).
 - **Main repo:** `mag-spanish-its/its_app` — a monorepo: domain data, backend and frontend live here together.
-- **Documentation:** Notion → *Master Thesis / Spanish ITS*. The *Spine* page holds scope and decisions; unit pages (e.g. *Domain model and knowledge ingestion*, *Domain import plan*) hold the designs. Read the relevant page before larger work. Do not edit Notion unless asked; if your work changes a documented decision, say so in the PR.
+- **Documentation:** the **domain model's source of truth is [`domain/README.md`](domain/README.md)** (data model, IDs, extraction pipeline, licensing rules, decisions). Read it before any domain work and update it in the same PR when a domain decision changes. Everything else lives in Notion → *Master Thesis / Spanish ITS*: the *Spine* page holds scope and project-wide decisions; unit pages hold the other designs (the Notion domain pages are superseded by the README). Do not edit Notion unless asked; if your work changes a documented decision, say so in the PR.
 
 ## Stack (current decisions)
 - Backend: TypeScript on Cloudflare Workers (Hono, Zod, Drizzle; Postgres via Hyperdrive). Frontend: React + TypeScript (later). Database: PostgreSQL + pgvector.
@@ -19,7 +19,9 @@ Instructions for AI coding agents working in this repository. Keep this file sho
 | Path | Contents |
 |---|---|
 | `schemas/` | One JSON Schema per domain entity; `schemas/examples/` holds one valid sample each |
-| `domain/staging/` | Imported or extracted data, `status: draft` |
+| `domain/README.md` | Source of truth for the domain model |
+| `domain/staging/` | Imported or extracted data, one file per slice; reviewed and approved here |
+| `domain/sources/` | Approved source-layer records after merge |
 | `domain/canonical/` | Merged, reviewed domain data |
 | `domain/pcic/` | Parsed PCIC items |
 | `scripts/` | Importers, extraction, merge, check, load |
@@ -76,7 +78,7 @@ Agents do not create tags unless asked. Remind Maks in the report when one is du
 ## Content and licensing rules
 - Never store or show verbatim text from commercial textbooks. Explanations are our own concise rewrites.
 - Open-licence sources keep attribution in `provenance`.
-- PCIC: permission requested. Follow unit 01 in Notion for what may be stored.
+- PCIC: permission requested. Follow `domain/README.md` §13 for what may be stored.
 
 ## When stuck
 Ask a specific question instead of guessing requirements. If a test or check fails for reasons outside the issue, report it rather than working around it.
