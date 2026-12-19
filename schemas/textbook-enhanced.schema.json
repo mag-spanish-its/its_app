@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Enhanced textbook",
+  "description": "A textbook extraction reworked for the ITS: concepts sized for mastery tracking, every gap linked to the concept it tests, and exercises that can be solved from their own text. Book order is kept: book > units > lessons. The untouched extraction it comes from is named in based_on. Spanish fields have no suffix; the English version of a field is next to it with the suffix _en. Answers, options and word banks are the language being practised and are not translated.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["based_on", "book", "units"],
+  "properties": {
+    "based_on": { "type": "string", "description": "File name of the verbatim extraction." },
+    "book": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "publisher", "pdf_page_offset"],
+      "properties": {
+        "title": { "type": "string" },
+        "publisher": { "type": "string" },
+        "pdf_page_offset": { "type": "integer", "description": "pdf page = book page + offset. All pages in this file are printed book pages." }
+      }
+    },
+    "units": { "type": "array", "items": { "$ref": "#/$defs/unit" } }
+  },
+  "$defs": {
+    "unit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["number", "title", "title_en", "goals", "goals_en", "lessons"],
+      "properties": {
+        "number": { "type": "integer" },
+        "title": { "type": "string" },
+        "title_en": { "type": "string" },
+        "goals": { "$ref": "#/$defs/goals" },
+        "goals_en": { "$ref": "#/$defs/goals", "description": "Same lists as goals, in the same order." },
+        "lessons": { "type": "array", "items": { "$ref": "#/$defs/lesson" } }
+      }
+    },
+    "goals": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "grammar": { "$ref": "#/$defs/strings" },
+        "vocabulary": { "$ref": "#/$defs/strings" },
+        "pronunciation": { "$ref": "#/$defs/strings" },
+        "communication": { "$ref": "#/$defs/strings" }
+      }
+    },
+    "lesson": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "title_en"],
+      "properties": {
+        "title": { "type": "string" },
+        "title_en": { "type": "string" },
+        "concepts": { "type": "array", "items": { "$ref": "#/$defs/concept" }, "description": "Concepts first taught in this lesson." },
+        "revisits": { "$ref": "#/$defs/strings", "description": "Ids of older concepts that come back in this lesson." },
+        "vocabulary": { "type": "array", "items": { "$ref": "#/$defs/word_group" } },
+        "exercises": { "type": "array", "items": { "$ref": "#/$defs/exercise" } },
+        "skipped": { "$ref": "#/$defs/strings", "description": "Exercises left out: 'p. 20, 1B – reason'." }
+      }
+    },
+    "concept": {
+      "type": "object",
+      "description": "One thing a learner can know or not know, taught as a unit. Split when someone could know one half without the other; merged when the same knowledge is behind both.",
+      "additionalProperties": false,
+      "required": ["id", "id_en", "title", "title_en", "kind", "tracked", "explanation", "explanation_en", "pages", "rules"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id", "description": "Unique and frozen: learner data refers to it." },
+        "id_en": { "$ref": "#/$defs/id", "description": "The id in English, for reading only. Nothing refers to it." },
+        "title": { "type": "string" },
+        "title_en": { "type": "string" },
+        "kind": { "enum": ["grammar", "communication", "pronunciation", "vocabulary"] },
+        "tracked": { "type": "boolean", "description": "true = the learner model keeps a mastery estimate (BKT). false = content only." },
+        "explanation": { "type": "string", "description": "Short explanation for the learner, written by Claude. The book's own text is in rules." },
+        "explanation_en": { "type": "string" },
+        "pages": { "type": "array", "minItems": 1, "items": { "type": "integer" } },
+        "rules": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/rule" } },
+        "words": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/word" }, "description": "The words this concept is about, in dictionary form: 'ir' for voy, vas, va. Their meaning is learned as vocabulary; using them right is the concept." }
+      }
+    },
+    "word": {
+      "type": "object",
+      "description": "One vocabulary card. The same word may appear in several places, always with the same id, es and en; it is learned once.",
+      "additionalProperties": false,
+      "required": ["id", "es", "en"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id", "description": "Unique per word and frozen: learner data refers to it." },
+        "es": { "type": "string" },
+        "en": { "type": "string", "description": "Words with exactly the same en are synonyms: either one is a right answer. Other lookalikes have a hint in brackets." }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "description": "The book's own explanation: a text, examples, or both.",
+      "additionalProperties": false,
+      "minProperties": 2,
+      "dependentRequired": { "text": ["text_en"], "text_en": ["text"], "examples": ["examples_en"], "examples_en": ["examples"] },
+      "properties": {
+        "text": { "type": "string" },
+        "text_en": { "type": "string" },
+        "examples": { "$ref": "#/$defs/strings" },
+        "examples_en": { "$ref": "#/$defs/strings", "description": "One translation per example, in the same order." },
+        "edited": { "type": "boolean", "description": "true = regrouped or corrected here; otherwise copied from the extraction." }
+      }
+    },
+    "word_group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "id_en", "topic", "topic_en", "page", "words"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^voc-[a-z0-9]+(-[a-z0-9]+)*$" },
+        "id_en": { "type": "string", "pattern": "^voc-[a-z0-9]+(-[a-z0-9]+)*$" },
+        "topic": { "type": "string" },
+        "topic_en": { "type": "string" },
+        "page": { "type": "integer" },
+        "words": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/word" } },
+        "rules": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/rule" }, "description": "What the book says about these words, with phrases that show them in use." }
+      }
+    },
+    "exercise": {
+      "type": "object",
+      "description": "Solvable from its own text, without pictures, audio or other pages.",
+      "additionalProperties": false,
+      "required": ["id", "page", "number", "instruction", "instruction_en", "type", "items"],
+      "dependentRequired": { "example": ["example_en"], "example_en": ["example"] },
+      "properties": {
+        "id": { "$ref": "#/$defs/id", "description": "Page and number in the book. Unique and frozen." },
+        "page": { "type": "integer" },
+        "number": { "type": "string", "description": "As printed." },
+        "instruction": { "type": "string", "description": "Reworded when the printed one refers to a picture, a recording or the class. Text the exercise needs is in [brackets]." },
+        "instruction_en": { "type": "string" },
+        "type": { "enum": ["gap_fill", "multiple_choice", "matching", "transform", "word_order", "classify", "short_answer"] },
+        "vocabulary": { "$ref": "#/$defs/strings", "description": "Ids of the word groups this exercise practises." },
+        "word_bank": { "$ref": "#/$defs/strings" },
+        "example": { "type": "string" },
+        "example_en": { "type": "string" },
+        "transformed": { "type": "string", "description": "How the printed format was changed. A note for us, in English only." },
+        "items": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/item" } }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "text", "text_en", "answers", "targets"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id", "description": "Unique and frozen: learner answers refer to it." },
+        "text": { "type": "string", "description": "Gaps are written as ___." },
+        "text_en": { "type": "string", "description": "Meaning of the text with the first accepted answer filled in. Show it after the learner has answered: it can give the answer away." },
+        "options": { "$ref": "#/$defs/strings" },
+        "answers": {
+          "type": "array",
+          "minItems": 1,
+          "description": "One list per gap (or one list when there is no gap) with every accepted answer. multiple_choice: one list with the correct option(s).",
+          "items": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+        },
+        "targets": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Same shape as answers: for each gap, the concept ids it needs. The first is the main concept: a wrong answer counts against it unless the error points to another. An empty list means the gap practises only vocabulary.",
+          "items": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "strings": { "type": "array", "items": { "type": "string" } }
+  }
+}
