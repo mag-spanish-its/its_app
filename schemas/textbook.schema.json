@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Textbook extraction",
+  "description": "One textbook, extracted in learning order: book > units > lessons > concepts, vocabulary, exercises. All Spanish text is copied verbatim from the book; only the English glosses (vocabulary.words[].en) and the exercise answers are written by Claude. Handwriting in the scan is ignored.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["book", "units"],
+  "properties": {
+    "book": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "publisher", "pdf_page_offset"],
+      "properties": {
+        "title": { "type": "string" },
+        "publisher": { "type": "string" },
+        "pdf_page_offset": { "type": "integer", "description": "pdf page = book page + offset. All pages in this file are printed book pages." }
+      }
+    },
+    "units": { "type": "array", "items": { "$ref": "#/$defs/unit" } }
+  },
+  "$defs": {
+    "unit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["number", "title", "goals", "lessons"],
+      "properties": {
+        "number": { "type": "integer" },
+        "title": { "type": "string" },
+        "goals": {
+          "type": "object",
+          "description": "The unit's goals as printed in Contenidos (Gramatical, Léxica, Fonológica / Ortográfica, Competencia pragmática y sociolingüística).",
+          "additionalProperties": false,
+          "properties": {
+            "grammar": { "$ref": "#/$defs/strings" },
+            "vocabulary": { "$ref": "#/$defs/strings" },
+            "pronunciation": { "$ref": "#/$defs/strings" },
+            "communication": { "$ref": "#/$defs/strings" }
+          }
+        },
+        "lessons": { "type": "array", "items": { "$ref": "#/$defs/lesson" } }
+      }
+    },
+    "lesson": {
+      "type": "object",
+      "description": "A lesson as titled in the book (e.g. 'La clase'), in book order. Holds the student-book and workbook content with the same title; the unit's Autoevaluación is its last lesson.",
+      "additionalProperties": false,
+      "required": ["title"],
+      "properties": {
+        "title": { "type": "string" },
+        "concepts": { "type": "array", "items": { "$ref": "#/$defs/concept" } },
+        "vocabulary": { "type": "array", "items": { "$ref": "#/$defs/word_group" } },
+        "exercises": { "type": "array", "items": { "$ref": "#/$defs/exercise" } },
+        "skipped": { "$ref": "#/$defs/strings", "description": "Exercises left out: 'p. 20, 1B – reason'." }
+      }
+    },
+    "concept": {
+      "type": "object",
+      "description": "One box of the book (GRAMÁTICA, COMUNICACIÓN, ORTOGRAFÍA Y PRONUNCIACIÓN, or the rule part of LÉXICO), plus the lines the Gramática appendix adds on the same topic. Tables are parsed into rules and examples.",
+      "additionalProperties": false,
+      "required": ["id", "title", "kind", "pages", "rules"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "Unique in the whole file; exercises point to it." },
+        "title": { "type": "string" },
+        "kind": { "enum": ["grammar", "communication", "pronunciation", "vocabulary"] },
+        "pages": { "type": "array", "minItems": 1, "items": { "type": "integer" } },
+        "rules": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "properties": {
+              "text": { "type": "string" },
+              "examples": { "$ref": "#/$defs/strings" }
+            }
+          }
+        }
+      }
+    },
+    "word_group": {
+      "type": "object",
+      "description": "A word group from the Léxico appendix (or a LÉXICO box), placed in the lesson that teaches it.",
+      "additionalProperties": false,
+      "required": ["topic", "page", "words"],
+      "properties": {
+        "topic": { "type": "string" },
+        "page": { "type": "integer" },
+        "words": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["es", "en"],
+            "properties": {
+              "es": { "type": "string", "description": "As printed, e.g. 'el/la atleta', 'Alemania: alemán/-ana'." },
+              "en": { "type": "string", "description": "English gloss, written by Claude." }
+            }
+          }
+        }
+      }
+    },
+    "exercise": {
+      "type": "object",
+      "description": "An exercise whose items can be checked. Judged by its printed items, not by its instruction.",
+      "additionalProperties": false,
+      "required": ["page", "number", "instruction", "type", "concepts", "items"],
+      "properties": {
+        "page": { "type": "integer" },
+        "number": { "type": "string", "description": "As printed: '1A', '6'." },
+        "instruction": { "type": "string" },
+        "type": { "enum": ["gap_fill", "multiple_choice", "matching", "transform", "word_order", "classify", "short_answer"] },
+        "concepts": { "$ref": "#/$defs/strings", "description": "Concept ids; may be empty for pure vocabulary practice." },
+        "word_bank": { "$ref": "#/$defs/strings", "description": "Words given to use: gap-fill bank, matching column, classify categories." },
+        "example": { "type": "string", "description": "The worked example printed in the book." },
+        "transformed": { "type": "string", "description": "How a format we cannot use was turned into the given type." },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["text", "answers"],
+            "properties": {
+              "text": { "type": "string", "description": "Gaps are written as ___." },
+              "options": { "$ref": "#/$defs/strings", "description": "Choices for this item (multiple_choice)." },
+              "answers": {
+                "type": "array",
+                "minItems": 1,
+                "description": "One list per gap (or one list when there is no gap), holding every accepted answer. For multiple_choice: a single list with the correct option(s) as written in options, also when one option fills two gaps ('está / de'). Written by Claude: the book has no answer key.",
+                "items": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "strings": { "type": "array", "items": { "type": "string" } }
+  }
+}
