@@ -18,9 +18,9 @@ Instructions for AI coding agents working in this repository. Keep this file sho
 ## Repository layout (update as it changes)
 | Path | Contents |
 |---|---|
-| `schemas/` | One JSON Schema per domain entity; `schemas/examples/` holds one valid sample each |
+| `schemas/` | JSON Schemas: `textbook.schema.json` (extraction) and `textbook-enhanced.schema.json` (what the app uses) |
 | `domain/README.md` | Source of truth for the domain model |
-| `domain/staging/` | Imported or extracted data, one file per slice; reviewed and approved here |
+| `domain/staging/` | Per book: `<book>.json` (extraction, do not edit), `<book>-enhanced.json` (in use, edit this), `<book>-changes.md` (what changed) and `<book>-stats.md` (generated) |
 | `domain/sources/` | Approved source-layer records after merge |
 | `domain/canonical/` | Merged, reviewed domain data |
 | `domain/pcic/` | Parsed PCIC items |
@@ -33,7 +33,11 @@ Instructions for AI coding agents working in this repository. Keep this file sho
 Keep backend and frontend self-contained (own dependency files, own Dockerfile/build) so each can be deployed from its folder.
 
 ## Commands
-No tooling yet. Add exact commands here (install, test, lint, check script) as soon as they exist. Never invent commands that are not listed.
+Run from the repo root. Add exact commands here (install, test, lint, check script) as soon as they exist. Never invent commands that are not listed.
+- Install script dependencies: `python -m pip install -r scripts/requirements.txt`
+- Slice a textbook PDF per module (dry run first): `python scripts/slice_pdf.py --dry-run`, then `python scripts/slice_pdf.py`
+- Check a textbook file (extraction or enhanced): `python scripts/check_textbook.py domain/staging/diverso1-enhanced.json`
+- Regenerate the concept statistics (after every edit of the enhanced file): `python scripts/concept_stats.py domain/staging/diverso1-enhanced.json`
 
 ## Working on an issue
 When asked to "work on #N":
@@ -45,9 +49,9 @@ When asked to "work on #N":
    - `<N>` is the issue number without `#`; `<slug>` is 2–5 lowercase words from the title, joined by hyphens.
    - Examples: `feature/12-json-schemas`, `bugfix/31-wrong-verb-form`.
    - Must match `^(feature|bugfix)/[0-9]+(-[a-z0-9]+)+$`.
-4. Commit on the branch in small, logical commits. Message format (Conventional Commits): `type: short summary (#N)`, e.g. `feat: add concept schema (#12)`. Types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `data`.
-5. Check before pushing: run the tests and the domain check script once they exist. Do not push failing work without saying so.
-6. Open a PR to `main`:
+4. **Do not commit or push.** Make the changes and leave them uncommitted; Maks reviews and commits himself. When reporting, group the changes into small, logical commits and suggest the messages (Conventional Commits): `type: short summary (#N)`, e.g. `feat: add concept schema (#12)`. Types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `data`.
+5. Check before handing over: run the tests and the domain check script once they exist. Report failures instead of hiding them.
+6. Only when Maks asks, open a PR to `main` from his pushed branch:
    - Title: issue title + ` (#N)`.
    - Body: what changed; how to test (concrete steps for Maks); `Closes #N`; open questions or limitations; Notion pages that may need updating.
    - Assignee: `maksklemencic`.
@@ -55,7 +59,7 @@ When asked to "work on #N":
 8. Report back: branch name, PR link, how to test, and any tag reminder (see below).
 
 ## Never, unless explicitly asked
-- Commit or push directly to `main`.
+- Commit or push anything (Maks commits and pushes himself), and never directly to `main`.
 - Merge a PR, force-push, or rewrite history on a pushed branch.
 - Delete branches, issues or data.
 - Mark domain data `status: approved` — only Maks approves.
@@ -76,9 +80,8 @@ Agents do not create tags unless asked. Remind Maks in the report when one is du
 - Suggest a tag whenever an epic is closed, a level is completed, or an experiment is about to be run (reproducibility).
 
 ## Content and licensing rules
-- Never store or show verbatim text from commercial textbooks. Explanations are our own concise rewrites.
 - Open-licence sources keep attribution in `provenance`.
-- PCIC: permission requested. Follow `domain/README.md` §13 for what may be stored.
+- PCIC: permission requested. For what may be stored, follow §13 of the first `domain/README.md` (commit `9937e8b`).
 
 ## When stuck
 Ask a specific question instead of guessing requirements. If a test or check fails for reasons outside the issue, report it rather than working around it.
