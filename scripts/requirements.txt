@@ -1,0 +1,3 @@
+# Python dependencies for scripts/ (offline tooling).
+# Install: python -m pip install -r scripts/requirements.txt
+pymupdf>=1.24
